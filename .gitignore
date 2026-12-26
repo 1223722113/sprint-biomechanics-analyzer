@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+
+# Media, generated figures, reports & personal athlete data (strictly excluded)
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+*.wav
+*.mp3
+*.m4a
+*.docx
+*.doc
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.tif
+*.tiff
+*.csv
+
+# Working / output directories
+frames/
+output/
+outputs/
+reports/
+figures/
+scratch/
+data/
+.DS_Store
+Thumbs.db
