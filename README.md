@@ -24,7 +24,7 @@
 
 ## 快速安装与依赖
 
-前置系统工具：确保 `ffmpeg` 与 `ffprobe` 已安装并在系统 `PATH` 中。
+前置系统工具：确保 `ffmpeg` 与 `ffprobe` 已安装并在系统 `PATH` 中，Python 版本 `>= 3.10`。
 
 使用 [uv](https://docs.astral.sh/uv/)（推荐）或 `pip` 安装：
 
@@ -35,6 +35,72 @@ uv pip install -e .
 # 方式 2：使用标准 pip
 pip install -e .
 ```
+
+---
+
+## 新手文字教程（5 步上手）
+
+无论你是想**手动跑命令行**，还是让 **AI Agent 自动帮你出完整报告**，按下面 5 步即可快速用起来：
+
+### 第 1 步：准备一段合格的短跑视频
+- **机位**：尽量使用三脚架**固定机位**，从跑道**正侧面（90° 矢状面）**拍摄；若手持轻度跟拍，画面中尽量保留标志桶、栏架或跑道线等静止参照物用于防抖。
+- **画质与帧率**：推荐手机或相机开启 **4K 60fps**（至少 1080p 60fps），并正常录制环境声音（用于脚步声冲击与左右脚对称性分析）。
+- **格式**：常见的 `.mp4` / `.mov` 均可。
+
+### 第 2 步：安装工具并验证环境
+克隆本仓库并安装（见上方「快速安装与依赖」），完成后在终端输入：
+
+```bash
+sprint-analyze --help
+```
+
+如果能看到 `probe`、`extract`、`track`、`audio` 等子命令列表，说明安装成功。
+
+### 第 3 步：拆解视频素材（抽帧 + 音轨 + 找关键帧）
+假设你的视频路径是 `videos/run1.mp4`，新建一个工作目录 `work/run1` 依次执行：
+
+```bash
+# 1) 抽取原生帧序列、逐帧时间戳 timestamps.csv 和 48kHz 音轨 audio.wav
+sprint-analyze extract videos/run1.mp4 -o work/run1
+
+# 2) 自动找出运动员入画到出画的活跃帧区间，并生成带帧号缩略图 contact_sheet.jpg
+sprint-analyze track work/run1/frames -o work/run1 --stride 2
+
+# 3) 从音轨自动检测脚步声峰值、步频与左右脚冲击差异
+sprint-analyze audio work/run1/audio.wav -o work/run1/audio_peaks.json
+```
+
+打开生成的 `work/run1/contact_sheet.jpg`，你就能直观看到每一步对应的帧号（例如着地帧、支撑中点帧、离地帧）。
+
+### 第 4 步：精确量角度与步态参数
+挑出画面中央最清晰的几个关键帧（如 `frame_0176.jpg`），导出 1:1 像素坐标网格图来读取关节点坐标：
+
+```bash
+# 导出带像素坐标网格的特写图（--box 为裁切区域 X0 Y0 X1 Y1）
+sprint-analyze grid work/run1/frames/frame_0176.jpg --box 1570 965 2230 1625 --step 50 -o work/run1/grid_f176.jpg
+```
+
+将读取到的步态帧号与关节点坐标保存为 JSON（例如 `work/run1/landmarks_and_steps.json`），再运行计算：
+
+```bash
+# --direction 1 表示从左向右跑，-1 表示从右向左跑；--fps 填 probe 查到的实际帧率
+sprint-analyze kinematics work/run1/landmarks_and_steps.json --fps 60.04 --direction 1 -o work/run1/metrics.json
+```
+
+输出 `metrics.json` 中会包含标准化后的触地时间（GCT）、腾空时间（FT）、步频、躯干前倾角、膝/肘角与左右对称性指标。
+
+### 第 5 步：生成图谱与双版本 Word 报告
+参考 `examples/sample_detailed_meta.py` 和 `examples/sample_personal_cfg.py` 填入你的分析文字与图片路径后，一键编译为排版精美的 `.docx` 报告：
+
+```bash
+# 生成专业详尽版 Word（面向教练/深度技术复盘）
+sprint-analyze build-detailed --md work/run1/analysis.md --meta examples/sample_detailed_meta.py --fig-dir work/run1 --prefix run1 -o work/run1/detailed_report.docx
+
+# 生成大白话个人复盘 + 8 周训练处方 Word（面向跑者本人）
+sprint-analyze build-personal --cfg examples/sample_personal_cfg.py -o work/run1/personal_handbook.docx
+```
+
+> **懒人全自动方式（AI Agent Skill）**：如果你使用支持 Agent Skill 的 AI 助手（如 Antigravity），只需安装好本工具并将 `skills/sprint-biomechanics-analyzer/` 放入 Agent 的技能目录，然后直接把视频路径发给 AI，它会自动完成抽帧、网格读点、画图、写分析并生成两份 Word 报告。
 
 ---
 
